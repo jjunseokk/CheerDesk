@@ -1,9 +1,12 @@
 name: Build installers
 
+# main에 올리면 Mac(.dmg) · Windows(.exe)를 만들고,
+# package.json의 version으로 GitHub Release(v1.0.0 등)를 만들어 설치 파일을 올림
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths-ignore: ['README.md']
 
 permissions:
   contents: write
@@ -36,11 +39,27 @@ jobs:
             dist/*.dmg
             dist/*.exe
           if-no-files-found: error
-      # 태그(v1.0.0 등)로 실행하면 GitHub Release에 설치 파일을 올려 링크로 공유
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
         with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.version }}
+          name: CheerDesk v${{ steps.v.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body: |
+            - **Mac**: `.dmg` 받기 → 열어서 Applications로 드래그 → 처음 한 번은 앱 우클릭 → 열기
+            - **Windows**: `.exe` 받기 → 실행 (SmartScreen이 뜨면 "추가 정보 → 실행")
           files: |
-            dist/*.dmg
-            dist/*.exe
+            out/*.dmg
+            out/*.exe
