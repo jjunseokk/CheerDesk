@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>CheerDesk</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="collapsed">
+  <!-- ===== 접힌 상태: 시계 + 캐릭터만 ===== -->
+  <div id="mini" class="mini">
+    <div class="usage" data-usage></div>
+    <div class="mini-row">
+    <div id="miniDragon" class="dragon-wrap" title="클릭하면 펼쳐져요">
+      <img class="dragon" src="images/1-coding.png" alt="위젯 캐릭터" draggable="false" />
+      <span id="miniBadge" class="badge" hidden></span>
+    </div>
+    <div class="mini-side">
+      <div class="mini-clock" title="끌어서 이동">
+        <span id="miniTime">00:00</span>
+        <span id="miniDate" class="mini-date"></span>
+      </div>
+      <div id="miniBubble" class="bubble">오늘도 화이팅!</div>
+    </div>
+    </div>
+  </div>
+
+  <!-- ===== 펼친 상태 ===== -->
+  <div id="card" class="card">
+    <header class="titlebar">
+      <div class="usage" data-usage></div>
+      <div id="tabs" class="tabs" hidden><button data-tab="calendar" class="on">캘린더</button><button data-tab="timetable">시간표</button></div>
+      <div class="win-btns">
+        <button id="pinBtn" title="펼친 상태로 고정"><svg viewBox="0 0 16 16"><path d="M6 2h4l-.5 4 2.5 2.5H4L6.5 6z M8 8.5V14" /></svg></button>
+        <button id="foldBtn" title="접기"><svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4" /></svg></button>
+        <button id="hideBtn" title="숨기기 (트레이에서 다시 열기)"><svg viewBox="0 0 16 16"><path d="M4 8h8" /></svg></button>
+      </div>
+    </header>
+
+    <div class="panes">
+    <div class="left">
+    <section class="clock">
+      <div class="time"><span id="hm">00:00</span><span id="sec" class="sec">00</span></div>
+      <div id="dateText" class="date-text"></div>
+    </section>
+
+    <div id="nextClass" class="next-class" hidden></div>
+    <section class="cheer">
+      <div id="bubble" class="bubble">오늘도 화이팅!</div>
+      <div id="bigDragon" class="dragon-wrap" title="눌러보세요!">
+          <img class="dragon" src="images/1-coding.png" alt="위젯 캐릭터" draggable="false" />
+      </div>
+      <div id="confetti" class="confetti"></div>
+      <button id="imgBtn" class="img-btn" title="이미지 바꾸기"><svg viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" rx="1.5" /><path d="M2.5 11l3.5-3.5 3 3 1.5-1.5 3 3" /><circle cx="10.5" cy="6.5" r="1" /></svg></button>
+    </section>
+    <div id="picker" class="picker" hidden>
+      <div class="picker-head"><span>이미지 선택</span><button id="pickerClose" title="닫기">×</button></div>
+      <div id="pickerGrid" class="picker-grid"></div>
+      <input id="fileInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden />
+    </div>
+    </div>
+
+    <section class="calendar">
+      <div class="cal-head">
+        <button id="prevM" class="nav">‹</button>
+        <button id="monthLabel" class="month-label" title="오늘로 이동"></button>
+        <button id="nextM" class="nav">›</button>
+      </div>
+      <div class="weekdays"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
+      <div id="grid" class="grid"></div>
+    </section>
+
+    <section class="todos">
+      <div class="todo-head">
+        <span id="selLabel" class="sel-label"></span>
+        <span id="progressText" class="progress-text"></span>
+      </div>
+      <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+      <form id="todoForm" class="todo-form">
+        <input id="todoInput" type="text" maxlength="80" placeholder="업무 추가" autocomplete="off" />
+        <button type="submit" title="추가">+</button>
+      </form>
+      <ul id="todoList" class="todo-list"></ul>
+    </section>
+
+    <!-- 날짜 상세 / 업무 상세 (캘린더+할 일 영역 위에 표시) -->
+    <div id="detail" class="detail" hidden>
+      <div id="dayView" class="day-view">
+        <div class="dv-head">
+          <button id="dvClose" class="back" title="캘린더로">‹</button>
+          <span id="dvTitle" class="dv-title"></span>
+          <span id="dvCount" class="dv-count"></span>
+        </div>
+        <form id="dvForm" class="todo-form">
+          <input id="dvInput" type="text" maxlength="120" placeholder="업무 추가" autocomplete="off" />
+          <button type="submit" title="추가">+</button>
+        </form>
+        <div class="board">
+          <div class="col">
+            <div class="col-h"><span class="st doing">진행중</span><b id="cDoing"></b></div>
+            <div id="listDoing" class="col-list"></div>
+          </div>
+          <div class="col">
+            <div class="col-h"><span class="st done">완료</span><b id="cDone"></b></div>
+            <div id="listDone" class="col-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="itemView" class="item-view" hidden>
+        <div class="iv-head">
+          <button id="ivBack" class="back" title="뒤로">‹</button>
+          <input id="ivTitle" class="iv-title" maxlength="120" />
+          <div class="seg">
+            <button data-s="doing">진행중</button>
+            <button data-s="done">완료</button>
+          </div>
+          <button id="ivDel" class="iv-del" title="삭제">삭제</button>
+        </div>
+        <div class="opts-row">
+          <button id="chDate" class="chip" title="날짜 바꾸기"></button>
+          <button id="chRepeat" class="chip" title="반복 설정"></button>
+          <button id="chDeadline" class="chip" title="마감일 설정"></button>
+          <button id="chAlarm" class="chip alarm" title="마감 D-3 · D-1 · D-day 오전 9시에 알림">🔔 알림 허용 <span id="alarmTg" class="tg sm"></span></button>
+          <input type="date" id="inDate" class="hid-date" tabindex="-1" />
+          <input type="date" id="inDeadline" class="hid-date" tabindex="-1" />
+        </div>
+        <div id="repeatPop" class="pop" hidden></div>
+        <div class="iv-fields">
+          <label><span>문제</span><textarea id="fProblem" placeholder="어떤 문제가 있었나요?"></textarea></label>
+          <label><span>원인</span><textarea id="fCause" placeholder="원인은 무엇이었나요?"></textarea></label>
+          <label><span>해결</span><textarea id="fSolution" placeholder="어떻게 해결했나요?"></textarea></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 시간표 (대학생 모드) -->
+    <div id="tt" class="tt" hidden>
+      <div class="tt-head"><span class="tt-title">시간표</span><button id="ttAdd" class="tt-add">+ 수업 추가</button></div>
+      <div id="ttGrid" class="tt-grid"></div>
+      <div id="clsForm" class="cls-form" hidden>
+        <div class="cf-title" id="cfTitle">수업 추가</div>
+        <div class="cf-row"><input id="cfName" placeholder="과목명" maxlength="30" /><input id="cfRoom" placeholder="강의실 (선택)" maxlength="30" /></div>
+        <div class="cf-row">
+          <select id="cfDay"><option value="1">월</option><option value="2">화</option><option value="3">수</option><option value="4">목</option><option value="5">금</option><option value="6">토</option><option value="0">일</option></select>
+          <input id="cfStart" type="time" value="09:00" /><span class="cf-sep">~</span><input id="cfEnd" type="time" value="10:30" />
+        </div>
+        <div class="cf-actions"><button id="cfDel" class="cf-del">삭제</button><span class="cf-sp"></span><button id="cfCancel" class="cf-cancel">취소</button><button id="cfSave" class="cf-save">저장</button></div>
+      </div>
+    </div>
+    </div>
+    <!-- 모드 선택 (처음 실행 / 우클릭 메뉴) -->
+    <div id="modeStep" class="connect" hidden>
+      <div class="ob">
+        <div class="ob-steps" id="obSteps">1 / 2 · 다음 단계: AI 사용량 연결</div>
+        <div class="ob-h">CheerDesk를 어떻게 쓰실 건가요?</div>
+        <div class="ob-p">선택한 모드에 맞는 기능을 위젯에 보여드려요</div>
+        <div class="ob-opts">
+          <button class="ob-opt sel" data-mode="worker"><span class="ob-ck">✓</span><span class="ob-em">💼</span><b>직장인</b>
+            <ul><li>업무 · 반복 일정</li><li>마감 D-3 · D-1 · D-day 알림</li><li>주간 업무 보고 자동 저장</li></ul></button>
+          <button class="ob-opt" data-mode="student"><span class="ob-ck">✓</span><span class="ob-em">🎓</span><b>대학생</b>
+            <ul><li>할 일 · 반복 일정</li><li>과제 마감 D-3 · D-1 · D-day 알림</li><li>시간표 · 다음 수업 표시</li></ul></button>
+        </div>
+        <div class="ob-next"><button id="obNext">다음</button><span>나중에 위젯을 우클릭해서 바꿀 수 있어요</span></div>
+      </div>
+    </div>
+
+    <!-- 캐릭터 선택 (처음 실행 / 우클릭 메뉴) -->
+    <div id="charStep" class="connect" hidden>
+      <div class="chs">
+        <div class="ob-steps" id="chSteps">2 / 3 · 다음 단계: AI 사용량 연결</div>
+        <div class="ob-h">함께할 캐릭터를 골라주세요</div>
+        <div class="ob-p">시간대와 할 일에 맞춰 캐릭터가 움직여요. 나중에 우클릭으로 바꿀 수 있어요</div>
+        <div class="ch-cards" id="chCards"></div>
+        <div class="ch-strip" id="chStrip"></div>
+        <div class="ch-nav"><button id="chPrev" class="ch-prev">이전</button><button id="chNext" class="ch-next">다음</button></div>
+      </div>
+    </div>
+
+    <!-- 주간 업무 보고 설정 (직장인) -->
+    <div id="report" class="report" hidden>
+      <div class="rp-set">
+        <div class="rp-h"><span>주간 업무 보고</span><button id="rpToggle" class="tg off" title="켜기/끄기"></button></div>
+        <div class="rp-sub">직장인 모드 · 매주 자동으로 정리해서 파일로 저장해요</div>
+        <div class="rp-row">저장 위치<span class="v"><span id="rpDir" class="rp-dir"></span><button id="rpDirBtn" class="rp-btn">변경</button></span></div>
+        <div class="rp-row">저장 시점<span class="v"><select id="rpDay"><option value="1">매주 월요일</option><option value="2">매주 화요일</option><option value="3">매주 수요일</option><option value="4">매주 목요일</option><option value="5">매주 금요일</option><option value="6">매주 토요일</option><option value="7">매주 일요일</option></select><input id="rpTime" type="time" /></span></div>
+        <div class="rp-row">파일 형식<span class="v"><button class="chip" data-fmt="md">.md</button><button class="chip" data-fmt="txt">.txt</button></span></div>
+        <div class="rp-row col">포함할 내용
+          <div class="rp-checks"><button class="chip" data-inc="done">완료 업무</button><button class="chip" data-inc="doing">진행중 업무</button><button class="chip" data-inc="notes">문제·원인·해결</button><button class="chip" data-inc="next">다음 주 일정</button></div>
+        </div>
+        <button id="rpSave" class="rp-save">지금 한 번 저장해 보기</button>
+        <div id="rpLast" class="rp-sub"></div>
+      </div>
+      <div class="rp-prev">
+        <div class="rp-ph"><span>미리보기</span><span id="rpFile"></span></div>
+        <pre id="rpPre"></pre>
+      </div>
+      <button id="rpClose" class="rp-close" title="닫기">×</button>
+    </div>
+
+    <!-- AI 사용량 연결 (처음 실행 / 트레이 메뉴) -->
+    <div id="connect" class="connect" hidden>
+      <div class="cn-box">
+        <div class="cn-title">AI 사용량 연결</div>
+        <div class="cn-sub">Codex와 Claude Code의 남은 사용량을 위젯에 띄워요. 로그인 정보는 쓰지 않아요.</div>
+        <div class="cn-row"><b>Codex</b><span id="cnCodex" class="cn-st">확인 중…</span></div>
+        <div class="cn-row"><b>Claude Code</b><span id="cnClaude" class="cn-st">확인 중…</span></div>
+        <div class="cn-actions">
+          <button id="cnGo" class="cn-go">한 번에 연결하기</button>
+          <button id="cnLater" class="cn-later">나중에</button>
+        </div>
+        <div id="cnNote" class="cn-note"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

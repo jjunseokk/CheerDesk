@@ -1,0 +1,70 @@
+{
+  "name": "cheerdesk",
+  "version": "1.0.0",
+  "description": "캘린더 · 할 일 · 시계 · 응원 캐릭터 데스크톱 위젯",
+  "main": "main.js",
+  "author": "Park Junseok",
+  "license": "MIT",
+  "scripts": {
+    "start": "node node_modules/electron/install.js && electron .",
+    "dist": "electron-builder --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:win": "node node_modules/electron/install.js && electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.junseok.cheerdesk",
+    "productName": "CheerDesk",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "features.js",
+      "preload.js",
+      "claude-statusline.js",
+      "renderer/**/*",
+      "assets/**/*"
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "extendInfo": {
+        "LSUIElement": true
+      }
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "CheerDesk"
+    }
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
+}
