@@ -11,11 +11,13 @@ echo [2/3] Building Windows installer (this can take a few minutes)...
 call npm run dist:win || goto :err
 echo.
 echo [3/3] Starting installer...
-for %%f in ("dist\*.exe") do (
-  start "" "%%f"
+for /f "delims=" %%v in ('node -p "require('./package.json').version"') do set "APP_VERSION=%%v"
+set "INSTALLER=dist\CheerDesk Setup %APP_VERSION%.exe"
+if exist "%INSTALLER%" (
+  start "" "%INSTALLER%"
   goto :done
 )
-echo Installer .exe was not found in dist folder.
+echo Installer not found: %INSTALLER%
 goto :err
 :done
 echo Done. Follow the installer window.

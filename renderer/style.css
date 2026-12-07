@@ -213,7 +213,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .todo-list { list-style: none; margin-top: 6px; overflow-y: auto; flex: 1; min-height: 0; }
 .todo-list::-webkit-scrollbar { width: 4px; }
 .todo-list::-webkit-scrollbar-thumb { background: var(--line); border-radius: 2px; }
-.todo { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+.todo { position: relative; display: flex; align-items: center; gap: 7px; padding: 6px 4px 6px 11px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+.todo::before { content: ''; position: absolute; left: 3px; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--accent); }
+.todo.due-soon::before { background: #f59e0b; }
+.todo.due-urgent::before { background: #ef4444; }
+.todo.due-done::before { background: var(--line); }
 .todo:hover { background: var(--soft); }
 .st {
   flex: none; font-size: 10.5px; font-weight: 600; line-height: 1;
@@ -222,7 +226,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .st.doing { color: var(--accent); background: rgba(124,58,237,.10); }
 .st.done { color: var(--muted); background: #ececec; }
 button.st:hover { filter: brightness(.95); }
-.todo .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.todo .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo .date-range { color: var(--muted); font-size: 10px; line-height: 1.2; white-space: nowrap; }
 .todo.done .text { color: var(--faint); text-decoration: line-through; }
 .note { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
 .todo .del { opacity: 0; width: 20px; height: 20px; border-radius: 6px; color: var(--muted); font-size: 14px; }

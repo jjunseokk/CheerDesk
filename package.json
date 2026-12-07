@@ -1,6 +1,6 @@
 {
   "name": "cheerdesk",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "캘린더 · 할 일 · 시계 · 응원 캐릭터 데스크톱 위젯",
   "main": "main.js",
   "author": "Park Junseok",

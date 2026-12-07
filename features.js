@@ -14,7 +14,10 @@ const md = (k) => { const d = parseKey(k); return `${d.getMonth() + 1}/${d.getDa
 const isRepeat = (t) => !!(t.repeat && t.repeat.type && t.repeat.type !== 'none');
 
 function repeatMatches(t, key) {
-  if (!isRepeat(t)) return t.date === key;
+  if (!isRepeat(t)) {
+    const end = t.deadline && t.deadline >= t.date ? t.deadline : t.date;
+    return t.date <= key && key <= end;
+  }
   if (key < t.date) return false;
   const d = parseKey(key);
   const s = parseKey(t.date);
@@ -114,17 +117,18 @@ function buildReport(todos, optIn, ref = new Date()) {
   }
   const done = [...doneMap.values()].sort((a, b) => (a.dates[0] < b.dates[0] ? -1 : 1));
 
-  // 진행중: 이번 주까지 날짜가 잡혀 있고 아직 안 끝난 일 (최근 4주 이월분 포함, 반복 일정 제외)
+  // 진행중: 최근 4주부터 이번 주까지 기간이 겹치는 미완료 업무 (반복 일정 제외)
   const from = keyOf(addDays(start, -28));
   const doing = list
-    .filter((t) => !isRepeat(t) && !t.done && t.date >= from && t.date <= weekEnd)
+    .filter((t) => !isRepeat(t) && !t.done && t.date <= weekEnd && (t.deadline || t.date) >= from)
     .sort((a, b) => (a.date < b.date ? -1 : 1));
 
   // 다음 주 일정: 다음 주 날짜 업무 + 다음 주 마감
   const nStart = addDays(start, 7);
   const nDays = [...Array(7)].map((_, i) => keyOf(addDays(nStart, i)));
+  const nEnd = nDays[nDays.length - 1];
   const next = list
-    .filter((t) => !isRepeat(t) && !t.done && (nDays.includes(t.date) || (t.deadline && nDays.includes(t.deadline))))
+    .filter((t) => !isRepeat(t) && !t.done && t.date <= nEnd && (t.deadline || t.date) >= nDays[0])
     .sort((a, b) => ((a.deadline || a.date) < (b.deadline || b.date) ? -1 : 1));
 
   const dl = (t) => {

@@ -204,7 +204,10 @@ const parseKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new
 const diffDays = (fromKey, toKey) => Math.round((parseKey(toKey) - parseKey(fromKey)) / 86400000);
 const isRepeat = (t) => !!(t.repeat && t.repeat.type && t.repeat.type !== 'none');
 function repeatMatches(t, key) {
-  if (!isRepeat(t)) return t.date === key;
+  if (!isRepeat(t)) {
+    const end = t.deadline && t.deadline >= t.date ? t.deadline : t.date;
+    return t.date <= key && key <= end;
+  }
   if (key < t.date) return false;
   const d = parseKey(key), s = parseKey(t.date);
   switch (t.repeat.type) {
@@ -232,12 +235,19 @@ function repeatLabel(t) {
   }
 }
 
-function deadlineTag(t, done) {
-  if (!t.deadline || done) return null;
-  const d = diffDays(keyOf(new Date()), t.deadline);
+function deadlineTag(t, done, key = keyOf(new Date())) {
+  if (!t.deadline || t.deadline < t.date || done) return null;
+  const d = diffDays(key, t.deadline);
   if (d < 0) return { text: '마감 지남', cls: 'd' };
-  if (d === 0) return { text: 'D-day', cls: 'd' };
+  if (d === 0) return { text: '오늘 마감', cls: 'd' };
   return { text: `D-${d}`, cls: d <= 3 ? 'd1' : 't' };
+}
+
+function deadlineTone(t, done, key) {
+  if (done) return 'due-done';
+  if (!t.deadline || t.deadline < t.date) return 'due-normal';
+  const d = diffDays(key, t.deadline);
+  return d <= 0 ? 'due-urgent' : d <= 3 ? 'due-soon' : 'due-normal';
 }
 
 // 그날 보여줄 항목 (반복 일정 포함). occ = 해당 날짜, done = 그날 완료 여부
@@ -282,7 +292,7 @@ function renderCalendar() {
       cell.appendChild(dots);
       cell.title = list.map((t) => (t.done ? '[완료] ' : '[진행중] ') + t.text).join('\n');
     }
-    const dues = state.todos.filter((t) => t.deadline === key && !(!isRepeat(t) && t.done));
+    const dues = state.todos.filter((t) => t.deadline === key && t.deadline >= t.date && !(!isRepeat(t) && t.done));
     if (dues.length) {
       const dd = document.createElement('span');
       dd.className = 'dd';
@@ -325,6 +335,7 @@ const sortTodos = (list) => [...list].sort((a, b) => a.done - b.done || a.create
 
 function renderTodos() {
   $('selLabel').textContent = selLabelText();
+  const today = keyOf(new Date());
   const list = todosOn(state.selected);
   const done = list.filter((t) => t.done).length;
   $('progressText').textContent = list.length ? `진행중 ${list.length - done} · 완료 ${done}` : '';
@@ -342,13 +353,19 @@ function renderTodos() {
 
   sortTodos(list).forEach((t) => {
     const li = document.createElement('li');
-    li.className = 'todo' + (t.done ? ' done' : '');
+    li.className = `todo ${deadlineTone(t, t.done, today)}` + (t.done ? ' done' : '');
     li.title = '눌러서 상세 보기';
     li.addEventListener('click', () => openItem(t.id, 'list', t.occ));
 
+    const main = el('span', 'todo-main');
     const text = document.createElement('span');
     text.className = 'text';
     text.textContent = t.text;
+    main.appendChild(text);
+    if (!isRepeat(t) && t.deadline && t.deadline >= t.date) {
+      const start = parseKey(t.date), end = parseKey(t.deadline);
+      main.appendChild(el('span', 'date-range', `${start.getMonth() + 1}/${start.getDate()} 시작 · ${end.getMonth() + 1}/${end.getDate()} 마감`));
+    }
 
     const del = document.createElement('button');
     del.className = 'del';
@@ -356,10 +373,10 @@ function renderTodos() {
     del.title = '삭제';
     del.addEventListener('click', (e) => { e.stopPropagation(); removeTodo(t.id); });
 
-    li.append(statusChip(t), text);
+    li.append(statusChip(t), main);
     const meta = document.createElement('span');
     meta.className = 'meta';
-    const dt = deadlineTag(t, t.done);
+    const dt = deadlineTag(t, t.done, today);
     if (dt) meta.appendChild(el('span', 'tag ' + dt.cls, dt.text));
     if (isRepeat(t)) { const r = el('span', 'tag r', '🔁'); r.title = repeatLabel(t); meta.appendChild(r); }
     if (meta.childNodes.length) li.appendChild(meta);
@@ -990,7 +1007,7 @@ function saveItem() { persist(); renderAll(); }
 
 function renderItemChips(t) {
   const rep = isRepeat(t);
-  $('chDate').textContent = `📅 ${rep ? '시작 ' : ''}${fmtDate(t.date)}`;
+  $('chDate').textContent = `📅 시작 ${fmtDate(t.date)}`;
   $('chRepeat').textContent = `🔁 ${repeatLabel(t)}`;
   $('chRepeat').classList.toggle('on', rep);
   const dl = $('chDeadline');
@@ -1349,12 +1366,22 @@ function bindFeatures() {
   // 업무 옵션
   $('chDate').addEventListener('click', () => {
     const t = curItem(); if (!t) return;
-    pickDate('inDate', t.date, (v) => { t.date = v; if (!isRepeat(t)) state.selected = v; detail.occ = isRepeat(t) ? detail.occ : v; saveItem(); });
+    $('inDate').min = '';
+    $('inDate').max = t.deadline >= t.date ? t.deadline : '';
+    pickDate('inDate', t.date, (v) => {
+      t.date = v;
+      if (t.deadline && t.deadline < v) t.deadline = v;
+      if (!isRepeat(t)) state.selected = v;
+      detail.occ = isRepeat(t) ? detail.occ : v;
+      saveItem();
+    });
   });
   $('chRepeat').addEventListener('click', (e) => { e.stopPropagation(); openRepeatPop(); });
   $('chDeadline').addEventListener('click', () => {
     const t = curItem(); if (!t) return;
-    pickDate('inDeadline', t.deadline || t.date, (v) => { t.deadline = v; if (t.alarm === undefined) t.alarm = true; saveItem(); });
+    $('inDeadline').min = t.date;
+    $('inDeadline').max = '';
+    pickDate('inDeadline', t.deadline && t.deadline >= t.date ? t.deadline : t.date, (v) => { t.deadline = v; if (t.alarm === undefined) t.alarm = true; saveItem(); });
   });
   $('chAlarm').addEventListener('click', () => {
     const t = curItem(); if (!t) return;
